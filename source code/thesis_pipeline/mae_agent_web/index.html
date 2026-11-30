@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MAE-Agent 证据链解释面板</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css?v=20260516-full24185" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">MAE</div>
+          <div>
+            <h1>证据链解释面板</h1>
+            <p>Memory-Augmented Adversarial Explanation</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label for="searchInput">样本检索</label>
+          <input id="searchInput" type="search" placeholder="股票 / 日期 / 方向" />
+        </div>
+
+        <div class="selector-panel" aria-label="Step selector">
+          <div class="selector-title">
+            <span>逐步定位报告</span>
+            <button id="clearSelector" type="button" class="text-button">清空</button>
+          </div>
+          <label for="dateSelect">1. 选择交易日</label>
+          <input id="dateSelect" type="date" />
+          <label for="directionSelect">2. 选择预测方向</label>
+          <select id="directionSelect" disabled>
+            <option value="">请先选择日期</option>
+          </select>
+          <label for="stockSelect">3. 选择股票</label>
+          <select id="stockSelect" disabled>
+            <option value="">请先选择方向</option>
+          </select>
+          <p id="selectorHint" class="selector-hint">选择日期后，方向和股票列表会自动收窄。</p>
+        </div>
+
+        <div class="filter-row" aria-label="Direction filters">
+          <button class="seg active" data-filter="all">全部</button>
+          <button class="seg" data-filter="up">上涨</button>
+          <button class="seg" data-filter="neutral">中性</button>
+          <button class="seg" data-filter="down">下跌</button>
+        </div>
+
+        <div class="summary-strip" id="summaryStrip"></div>
+        <div class="sample-list" id="sampleList"></div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Post-hoc Explainability Dashboard</p>
+            <h2 id="pageTitle">MAE-Agent 单股单日解释报告</h2>
+          </div>
+          <div class="top-actions">
+            <span id="llmSource" class="pill">DeepSeek</span>
+            <span id="leakagePill" class="pill outline">No current-outcome leakage</span>
+          </div>
+        </header>
+
+        <section class="hero-grid">
+          <div class="panel overview-panel">
+            <div class="panel-title">
+              <span>预测概览</span>
+              <strong id="sampleMeta"></strong>
+            </div>
+            <div class="prediction-row">
+              <div class="decision-badge" id="decisionBadge">--</div>
+              <div class="metric-stack">
+                <div>
+                  <span>置信度</span>
+                  <strong id="confidenceValue">--</strong>
+                </div>
+                <div>
+                  <span>边际</span>
+                  <strong id="marginValue">--</strong>
+                </div>
+                <div>
+                  <span>熵</span>
+                  <strong id="entropyValue">--</strong>
+                </div>
+              </div>
+            </div>
+            <div class="prob-bars" id="probBars"></div>
+          </div>
+
+          <div class="panel judge-panel">
+            <div class="panel-title">
+              <span>Judge Agent 裁决</span>
+              <strong id="reviewPriority">--</strong>
+            </div>
+            <p id="judgeText" class="judge-text"></p>
+            <div class="score-meter">
+              <div class="score-label">
+                <span>解释可信度</span>
+                <strong id="reliabilityValue">--</strong>
+              </div>
+              <div class="meter-track">
+                <div id="reliabilityBar" class="meter-fill"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel investor-panel">
+          <div class="panel-title">
+            <span>普通人可读解释</span>
+            <strong>答辩展示版</strong>
+          </div>
+          <div class="investor-verdict" id="investorVerdict"></div>
+          <div class="investor-grid">
+            <div>
+              <h3>怎么看这个结论</h3>
+              <p id="investorSummary"></p>
+            </div>
+            <div>
+              <h3>主要依据</h3>
+              <ul id="investorReasons"></ul>
+            </div>
+            <div>
+              <h3>需要留意</h3>
+              <ul id="investorRisks"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel path-panel">
+          <div class="panel-title">
+            <span>模型路径追踪</span>
+            <strong>B3/B4/B7 -> B8 -> B14 -> C4</strong>
+          </div>
+          <div class="model-path" id="modelPath"></div>
+        </section>
+
+        <section class="evidence-grid">
+          <div class="panel">
+            <div class="panel-title">
+              <span>支持证据</span>
+              <strong>Explainer</strong>
+            </div>
+            <ul class="evidence-list support" id="supportList"></ul>
+          </div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>反证与风险</span>
+              <strong>Adversarial</strong>
+            </div>
+            <ul class="evidence-list oppose" id="opposeList"></ul>
+          </div>
+        </section>
+
+        <section class="panel memory-panel">
+          <div class="panel-title">
+            <span>历史记忆检索</span>
+            <strong id="memoryMeta">Top-k similar cases</strong>
+          </div>
+          <div class="memory-list" id="memoryList"></div>
+        </section>
+
+        <section class="detail-grid">
+          <div class="panel">
+            <div class="panel-title">
+              <span>反事实条件</span>
+              <strong>Counterfactual</strong>
+            </div>
+            <ul class="evidence-list neutral" id="counterfactualList"></ul>
+          </div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>公告与 LLM 精修</span>
+              <strong id="llmGate">--</strong>
+            </div>
+            <div class="kv-grid" id="textEvidence"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>行业与在线资讯</span>
+              <strong>Context</strong>
+            </div>
+            <div class="kv-grid" id="contextEvidence"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./data/reports-index.js?v=20260516-full24185"></script>
+    <script src="./app.js?v=20260516-full24185"></script>
+  </body>
+</html>

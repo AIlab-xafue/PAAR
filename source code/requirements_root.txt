@@ -1,0 +1,11 @@
+pandas
+numpy
+tqdm
+pyarrow
+pymupdf
+scikit-learn
+lightgbm
+joblib
+akshare
+shap
+matplotlib
